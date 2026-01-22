@@ -1,90 +1,108 @@
-# Fit@Tismo Stretch Break
+# DeskFlex – Employee Stretch Break Demo
 
 ## Overview
-Fit@Tismo Stretch Break is a lightweight background application designed to encourage employees to take a short daily stretch break during working hours.
+DeskFlex is a lightweight stretch-break application designed to encourage employees to take a short daily stretch break during working hours.
 
-The application runs silently in the background and displays a guided stretch session only when the user is actively logged in and working.
-
----
-
-## Purpose
-- Promote daily stretching and physical well-being
-- Reduce prolonged sedentary work
-- Encourage healthy work habits in a non-intrusive manner
+This repository currently contains a **demo implementation** that you can run locally to showcase the basic user experience.
 
 ---
 
-## Key Characteristics
-- No visible UI or tray icon
-- Runs as a background agent
-- Uses native system notifications
-- Triggers only when the user is active
-- Privacy-safe (no camera, audio, or personal tracking)
+## What the Demo Does
+
+- Launches a guided stretch session window using Tkinter
+- Shows stretch images from the `images/` folder (if Pillow is installed)
+- Runs a 3-minute countdown timer
+- Allows the user to close the session when they are done
+
+There are two modes:
+
+1. **Demo mode (immediate)** – starts a stretch session right away
+2. **Daily mode (simple scheduler)** – waits until the configured daily time (default: 3:00 PM) and then starts one session
+
+> Note: For a production deployment with background agent behaviour, centralized configuration, and OS-level scheduling, see the detailed design in `DESIGN_DOCUMENT.md`. The code here focuses on an easily demoable version.
 
 ---
 
-## Application Workflow
+## Requirements
 
-### 1. User Activity Detection
-The application checks:
-- Whether a user session is active
-- Whether recent keyboard or mouse activity is detected
+- Python 3.11+ (3.9+ should also work)
+- Windows or macOS
+- Optional: `Pillow` (for displaying JPEG stretch images)
 
-If the user is inactive, the stretch session is skipped and logged.
+Install Pillow (recommended for images):
 
----
-
-### 2. Pre-Notification
-Two minutes before the scheduled stretch time, a system notification is displayed with:
-- **OK**
-- **Snooze (limited)**
-
-This allows the user to prepare or defer once if required.
+```bash
+pip install pillow
+```
 
 ---
 
-### 3. Stretch Session Display
-At the scheduled time:
-- A fullscreen stretch session is displayed
-- Stretching Exercise images provides guidance
-- A timer indicates session progress
+## How to Run the Demo
 
-The session remains visible for a few minutes to allow the user to complete the stretches.
+From the repository root:
 
----
+### 1. Immediate demo session
 
-### 4. User Controls
-- **Done** – Close the session after completing the stretches
-- **Snooze** – Postpone the session for a limited time
+This is the easiest way to show DeskFlex in action during a meeting.
 
-Permanent muting or disabling is not provided.
+```bash
+python run_deskflex.py --mode demo
+```
 
----
+This will:
+- Open a stretch session window
+- Cycle through images in `images/` (if available)
+- Show a 3-minute countdown
 
-### 5. Content Rotation
-- Exercise images are stored locally
-- Different images are displayed on different days
-- Content can be updated without reinstalling the application
+Press **Done** or **Esc** to close the window.
 
----
+### 2. Simple daily schedule
 
-## Logging
-The application records:
-- User active/inactive status
-- Notification responses
-- Snooze usage
-- Stretch session completion or skip
+This mode waits until the configured daily time and then shows one session.
 
-Logs are stored locally for monitoring and analysis.
+```bash
+python run_deskflex.py --mode daily
+```
+
+By default, the daily time is **15:00 (3:00 PM)**. The console will print when the next session is scheduled.
+
+Press **Ctrl+C** in the terminal to cancel before the session starts.
 
 ---
 
-## Configuration & Updates
-- Scheduling, duration, and behavior are configuration-driven
-- Stretch images and schedules can be updated independently
-- No code changes or reinstallation required for content updates
+## Optional Configuration
+
+You can override defaults using a JSON file, e.g. `deskflex_config.json` in the repo root:
+
+```json
+{
+	"daily_time": "15:00",
+	"session_minutes": 3,
+	"snooze_minutes": 30,
+	"max_snoozes_per_day": 3,
+	"images": [
+		"images/day1.jpg",
+		"images/day2.jpg",
+		"images/day3.jpg"
+	]
+}
+```
+
+Then run:
+
+```bash
+python run_deskflex.py --mode demo --config deskflex_config.json
+```
 
 ---
 
-## Summary
-Fit@Tismo Stretch Break provides a respectful, configurable, and privacy-safe way to promote daily stretch breaks while minimizing disruption to work.
+## Relationship to the Full Design
+
+The full technical design (central configuration, background agent, auto-updates, OS schedulers, etc.) is documented in `DESIGN_DOCUMENT.md`.
+
+This demo implementation focuses on:
+- A realistic stretch session UI
+- Correct timings (3 minutes by default)
+- Using the actual exercise images created for the project
+
+It is intentionally kept simple so it can be run and demonstrated quickly without extra setup.
