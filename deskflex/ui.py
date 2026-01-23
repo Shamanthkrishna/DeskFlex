@@ -357,8 +357,9 @@ class StretchSessionWindow:
     # --- Images -----------------------------------------------------------------
 
     def _load_single_image(self) -> None:
-        """Load all available images for demo navigation.
+        """Load first image immediately, then load rest in background.
         
+        This prevents crashes on macOS by not loading all images at once.
         Images are loaded and can be navigated using arrow buttons.
         The initial image is selected based on the day of the week.
         """
@@ -374,57 +375,93 @@ class StretchSessionWindow:
             self.right_arrow.config(state=tk.DISABLED)
             return
 
-        # Load all images
+        # Select initial image based on day of week
+        day_index = datetime.now().weekday() % len(self.assets.image_paths)
+        self.current_image_index = day_index
+        print(f"DEBUG: Selected initial image index: {day_index}")
+        
+        # Load ONLY the first image immediately
+        first_path = self.assets.image_paths[day_index]
+        if PIL_AVAILABLE and first_path.exists():
+            try:
+                img = Image.open(first_path)
+                print(f"DEBUG: Opened first image {first_path}, size={img.size}")
+                
+                # Get screen dimensions
+                screen_width = self.root.winfo_screenwidth()
+                screen_height = self.root.winfo_screenheight()
+                
+                # Calculate maximum size
+                max_width = int(screen_width * 0.65)
+                max_height = int(screen_height * 0.6)
+                
+                # Get original image dimensions
+                img_width, img_height = img.size
+                
+                # Only resize if image is larger than max dimensions
+                if img_width > max_width or img_height > max_height:
+                    scale = min(max_width / img_width, max_height / img_height)
+                    new_width = int(img_width * scale)
+                    new_height = int(img_height * scale)
+                    img = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
+                    print(f"DEBUG: Resized to {new_width}x{new_height}")
+                
+                # Convert to Tkinter PhotoImage
+                tk_img = ImageTk.PhotoImage(img)
+                self._tk_images.append(tk_img)
+                print(f"DEBUG: First image loaded successfully")
+                
+                # Display first image immediately
+                self._update_image_display()
+                
+                # Load remaining images in background
+                print("DEBUG: Starting background image loading...")
+                self.root.after(100, self._load_remaining_images)
+                
+            except Exception as e:
+                print(f"DEBUG: Error loading first image {first_path}: {e}")
+                self._show_no_image_fallback()
+        else:
+            self._show_no_image_fallback()
+
+    def _load_remaining_images(self) -> None:
+        """Load remaining images in background after first image is displayed."""
+        from datetime import datetime
+        
+        day_index = datetime.now().weekday() % len(self.assets.image_paths)
+        
+        # Get screen dimensions once
+        screen_width = self.root.winfo_screenwidth()
+        screen_height = self.root.winfo_screenheight()
+        max_width = int(screen_width * 0.65)
+        max_height = int(screen_height * 0.6)
+        
+        # Load all other images
         for i, path in enumerate(self.assets.image_paths):
-            print(f"DEBUG: Checking path {i}: {path}, exists={path.exists()}")
+            if i == day_index:
+                # Skip the first image we already loaded
+                continue
+                
             if PIL_AVAILABLE and path.exists():
                 try:
                     img = Image.open(path)
-                    print(f"DEBUG: Opened image {path}, size={img.size}")
+                    print(f"DEBUG: Background loading image {i}: {path.name}")
                     
-                    # Get screen dimensions
-                    screen_width = self.root.winfo_screenwidth()
-                    screen_height = self.root.winfo_screenheight()
-                    
-                    # Calculate maximum size (80% of screen to leave room for header/footer)
-                    max_width = int(screen_width * 0.65)
-                    max_height = int(screen_height * 0.6)
-                    
-                    # Get original image dimensions
                     img_width, img_height = img.size
                     
-                    # Only resize if image is larger than max dimensions
                     if img_width > max_width or img_height > max_height:
-                        # Calculate scaling factor while maintaining aspect ratio
                         scale = min(max_width / img_width, max_height / img_height)
                         new_width = int(img_width * scale)
                         new_height = int(img_height * scale)
                         img = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
-                        print(f"DEBUG: Resized to {new_width}x{new_height}")
                     
-                    # Convert to Tkinter PhotoImage
                     tk_img = ImageTk.PhotoImage(img)
                     self._tk_images.append(tk_img)
-                    print(f"DEBUG: Successfully loaded image {i}")
+                    
                 except Exception as e:
                     print(f"DEBUG: Error loading image {path}: {e}")
-
-        print(f"DEBUG: Total images loaded: {len(self._tk_images)}")
         
-        if not self._tk_images:
-            print("DEBUG: No images were loaded successfully")
-            self._show_no_image_fallback()
-            self.left_arrow.config(state=tk.DISABLED)
-            self.right_arrow.config(state=tk.DISABLED)
-            return
-
-        # Select initial image based on day of week
-        day_index = datetime.now().weekday() % len(self._tk_images)
-        self.current_image_index = day_index
-        print(f"DEBUG: Selected initial image index: {day_index}")
-        
-        # Display first image
-        self._update_image_display()
+        print(f"DEBUG: Background loading complete. Total images: {len(self._tk_images)}")
 
     def _update_image_display(self) -> None:
         """Update the displayed image based on current index."""
