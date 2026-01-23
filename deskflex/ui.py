@@ -175,6 +175,12 @@ class StretchSessionWindow:
         self.root = tk.Tk()
         self.root.title("DeskFlex Stretch Break")
         
+        # Platform-specific window management
+        # On macOS, overrideredirect causes crashes with fullscreen
+        # On Windows, it provides cleaner borderless window
+        if platform.system() != "Darwin":  # Not macOS
+            self.root.overrideredirect(True)  # Remove window decorations
+        
         # Make fullscreen and disable close
         self.root.attributes("-fullscreen", True)
         self.root.attributes("-topmost", True)
@@ -182,12 +188,6 @@ class StretchSessionWindow:
         
         # Disable close button
         self.root.protocol("WM_DELETE_WINDOW", lambda: None)
-        
-        # Platform-specific window management
-        # On macOS, overrideredirect causes crashes with fullscreen
-        # On Windows, it provides cleaner borderless window
-        if platform.system() != "Darwin":  # Not macOS
-            self.root.overrideredirect(True)  # Remove window decorations
         
         # Disable all keyboard shortcuts that might close or minimize
         self.root.bind("<Alt-F4>", lambda e: "break")
@@ -198,6 +198,13 @@ class StretchSessionWindow:
         self.root.bind("<Escape>", lambda e: "break")
 
         self._build_layout()
+        
+        # CRITICAL: On macOS, update the window to finalize geometry before loading images
+        # This prevents autorelease pool corruption
+        if platform.system() == "Darwin":
+            self.root.update_idletasks()
+            self.root.update()
+        
         self._load_single_image()
 
         self.remaining_seconds = assets.session_seconds
