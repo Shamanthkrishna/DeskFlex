@@ -293,19 +293,23 @@ class StretchSessionWindow:
         )
         self.right_arrow.pack(side=tk.LEFT, padx=20)
 
-        # Bottom section with timer and button - clean layout
-        bottom = tk.Frame(main, bg="white", height=120)
-        bottom.pack(fill=tk.X, side=tk.BOTTOM, padx=60, pady=30)
+        # Bottom section with timer and button - centered layout
+        bottom = tk.Frame(main, bg="white", height=140)
+        bottom.pack(fill=tk.X, side=tk.BOTTOM, padx=60, pady=20)
         bottom.pack_propagate(False)
 
-        timer_frame = tk.Frame(bottom, bg="white")
-        timer_frame.pack(side=tk.LEFT)
+        # Center container for timer
+        center_container = tk.Frame(bottom, bg="white")
+        center_container.pack(expand=True)
+
+        timer_frame = tk.Frame(center_container, bg="white")
+        timer_frame.pack()
 
         self.timer_label = tk.Label(
             timer_frame,
             text="03:00",
-            font=("Segoe UI", 56),
-            fg="#2ecc71",
+            font=("Segoe UI", 64, "bold"),
+            fg="#27ae60",
             bg="white",
         )
         self.timer_label.pack()
@@ -313,8 +317,8 @@ class StretchSessionWindow:
         tk.Label(
             timer_frame,
             text="remaining",
-            font=("Segoe UI", 11),
-            fg="#95a5a6",
+            font=("Segoe UI", 12),
+            fg="#7f8c8d",
             bg="white",
         ).pack()
 
