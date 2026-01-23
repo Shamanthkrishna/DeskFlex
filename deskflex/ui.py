@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import itertools
+import platform
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable, List, Optional
@@ -179,14 +180,21 @@ class StretchSessionWindow:
         self.root.attributes("-topmost", True)
         self.root.configure(bg="white")
         
-        # Disable close button and all escape mechanisms
+        # Disable close button
         self.root.protocol("WM_DELETE_WINDOW", lambda: None)
-        self.root.overrideredirect(True)  # Remove window decorations
+        
+        # Platform-specific window management
+        # On macOS, overrideredirect causes crashes with fullscreen
+        # On Windows, it provides cleaner borderless window
+        if platform.system() != "Darwin":  # Not macOS
+            self.root.overrideredirect(True)  # Remove window decorations
         
         # Disable all keyboard shortcuts that might close or minimize
         self.root.bind("<Alt-F4>", lambda e: "break")
         self.root.bind("<Control-w>", lambda e: "break")
         self.root.bind("<Control-q>", lambda e: "break")
+        self.root.bind("<Command-q>", lambda e: "break")  # macOS quit
+        self.root.bind("<Command-w>", lambda e: "break")  # macOS close
         self.root.bind("<Escape>", lambda e: "break")
 
         self._build_layout()
