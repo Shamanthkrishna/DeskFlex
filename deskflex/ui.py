@@ -184,6 +184,11 @@ class StretchSessionWindow:
         if platform.system() == "Darwin":  # macOS
             # Don't use fullscreen on macOS - causes crashes with PIL
             self.root.attributes("-topmost", True)
+            # Hide from dock to prevent quit via right-click
+            try:
+                self.root.tk.call('::tk::unsupported::MacWindowStyle', 'style', self.root._w, 'plain', 'none')
+            except:
+                pass  # Ignore if not on macOS or command fails
         else:  # Windows/Linux
             # Use fullscreen with no decorations
             self.root.overrideredirect(True)
@@ -234,6 +239,24 @@ class StretchSessionWindow:
         # Accent line
         accent_line = tk.Frame(top_section, bg="#2ecc71", height=3)
         accent_line.pack(fill=tk.X, side=tk.TOP)
+
+        # Close button in top right corner
+        self.kill_btn = tk.Button(
+            top_section,
+            text="✖",
+            command=self._finish,
+            font=("Segoe UI", 16, "bold"),
+            bg="#e74c3c",
+            fg="white",
+            activebackground="#c0392b",
+            activeforeground="white",
+            relief=tk.FLAT,
+            bd=0,
+            padx=15,
+            pady=8,
+            cursor="hand2",
+        )
+        self.kill_btn.place(relx=1.0, rely=0.5, anchor="e", x=-20)
 
         title = tk.Label(
             top_section,
@@ -343,24 +366,6 @@ class StretchSessionWindow:
         )
         self.extend_btn.pack(side=tk.RIGHT, padx=(10, 0))
         self.extend_btn.pack_forget()  # Hide initially
-
-        # Demo kill button (for testing only) - more visible on macOS
-        self.kill_btn = tk.Button(
-            btn_container,
-            text="✖ Close Demo",
-            command=self._finish,
-            font=("Segoe UI", 11, "bold"),
-            bg="#e74c3c",
-            fg="white",
-            activebackground="#c0392b",
-            activeforeground="white",
-            relief=tk.FLAT,
-            bd=0,
-            padx=25,
-            pady=12,
-            cursor="hand2",
-        )
-        self.kill_btn.pack(side=tk.RIGHT, padx=(15, 0))
 
     # --- Images -----------------------------------------------------------------
 
