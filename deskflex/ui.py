@@ -175,8 +175,8 @@ class StretchSessionWindow:
         self.root = tk.Tk()
         self.root.title("DeskFlex Stretch Break")
         
-        # Hide window initially while loading images
-        self.root.withdraw()
+        # Configure window appearance
+        self.root.configure(bg="white")
         
         # Platform-specific window management
         # On macOS, fullscreen with PIL causes autorelease pool corruption
@@ -184,13 +184,10 @@ class StretchSessionWindow:
         if platform.system() == "Darwin":  # macOS
             # Don't use fullscreen on macOS - causes crashes with PIL
             self.root.attributes("-topmost", True)
-            self.root.configure(bg="white")
         else:  # Windows/Linux
             # Use fullscreen with no decorations
             self.root.overrideredirect(True)
-            self.root.attributes("-fullscreen", True)
             self.root.attributes("-topmost", True)
-            self.root.configure(bg="white")
         
         # Disable close button
         self.root.protocol("WM_DELETE_WINDOW", lambda: None)
@@ -211,9 +208,11 @@ class StretchSessionWindow:
         # Load ALL images before showing window
         self._load_all_images()
         
-        # Now show the window with all images loaded
+        # Now set fullscreen and show the window with all images loaded
         if platform.system() == "Darwin":
             self.root.state('zoomed')  # Maximize on macOS
+        else:
+            self.root.attributes("-fullscreen", True)  # Fullscreen on Windows after window is ready
         
         self.root.deiconify()  # Show the window
 
@@ -345,23 +344,23 @@ class StretchSessionWindow:
         self.extend_btn.pack(side=tk.RIGHT, padx=(10, 0))
         self.extend_btn.pack_forget()  # Hide initially
 
-        # Demo kill button (for testing only)
+        # Demo kill button (for testing only) - more visible on macOS
         self.kill_btn = tk.Button(
             btn_container,
-            text="[DEMO] Close",
+            text="✖ Close Demo",
             command=self._finish,
-            font=("Segoe UI", 9),
-            bg="#ecf0f1",
-            fg="#7f8c8d",
-            activebackground="#bdc3c7",
-            activeforeground="#7f8c8d",
+            font=("Segoe UI", 11, "bold"),
+            bg="#e74c3c",
+            fg="white",
+            activebackground="#c0392b",
+            activeforeground="white",
             relief=tk.FLAT,
             bd=0,
-            padx=20,
-            pady=10,
+            padx=25,
+            pady=12,
             cursor="hand2",
         )
-        self.kill_btn.pack(side=tk.RIGHT)
+        self.kill_btn.pack(side=tk.RIGHT, padx=(15, 0))
 
     # --- Images -----------------------------------------------------------------
 
