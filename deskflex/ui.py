@@ -177,22 +177,7 @@ class StretchSessionWindow:
         
         # Configure window appearance
         self.root.configure(bg="white")
-        
-        # Platform-specific window management
-        # On macOS, fullscreen with PIL causes autorelease pool corruption
-        # Use zoomed (maximized) state instead
-        if platform.system() == "Darwin":  # macOS
-            # Don't use fullscreen on macOS - causes crashes with PIL
-            self.root.attributes("-topmost", True)
-            # Hide from dock to prevent quit via right-click
-            try:
-                self.root.tk.call('::tk::unsupported::MacWindowStyle', 'style', self.root._w, 'plain', 'none')
-            except:
-                pass  # Ignore if not on macOS or command fails
-        else:  # Windows/Linux
-            # Use fullscreen with no decorations
-            self.root.overrideredirect(True)
-            self.root.attributes("-topmost", True)
+        self.root.attributes("-topmost", True)
         
         # Disable close button
         self.root.protocol("WM_DELETE_WINDOW", lambda: None)
@@ -213,13 +198,13 @@ class StretchSessionWindow:
         # Load ALL images before showing window
         self._load_all_images()
         
-        # Now set fullscreen and show the window with all images loaded
-        if platform.system() == "Darwin":
+        # Platform-specific fullscreen - set AFTER layout and images are loaded
+        if platform.system() == "Darwin":  # macOS
             self.root.state('zoomed')  # Maximize on macOS
-        else:
-            self.root.attributes("-fullscreen", True)  # Fullscreen on Windows after window is ready
-        
-        self.root.deiconify()  # Show the window
+        else:  # Windows/Linux
+            # Set fullscreen, then remove decorations
+            self.root.attributes("-fullscreen", True)
+            self.root.overrideredirect(True)
 
         self.remaining_seconds = assets.session_seconds
         self._start_countdown()
