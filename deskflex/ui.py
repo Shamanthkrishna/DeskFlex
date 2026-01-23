@@ -170,10 +170,13 @@ class StretchSessionWindow:
         self.on_complete = on_complete
         self.session_extended = False
         self.current_image_index = 0
-        self._tk_images: dict = {}  # Cache loaded images by index
+        self._tk_images: List[object] = []  # Store all loaded images
 
         self.root = tk.Tk()
         self.root.title("DeskFlex Stretch Break")
+        
+        # Hide window initially while loading images
+        self.root.withdraw()
         
         # Platform-specific window management
         # On macOS, fullscreen with PIL causes autorelease pool corruption
@@ -182,8 +185,6 @@ class StretchSessionWindow:
             # Don't use fullscreen on macOS - causes crashes with PIL
             self.root.attributes("-topmost", True)
             self.root.configure(bg="white")
-            # Maximize the window instead
-            self.root.state('zoomed')
         else:  # Windows/Linux
             # Use fullscreen with no decorations
             self.root.overrideredirect(True)
@@ -204,13 +205,17 @@ class StretchSessionWindow:
 
         self._build_layout()
         
-        # CRITICAL: On macOS, update the window to finalize geometry before loading images
-        # This prevents autorelease pool corruption
-        if platform.system() == "Darwin":
-            self.root.update_idletasks()
-            self.root.update()
+        # Update window geometry
+        self.root.update_idletasks()
         
-        self._load_single_image()
+        # Load ALL images before showing window
+        self._load_all_images()
+        
+        # Now show the window with all images loaded
+        if platform.system() == "Darwin":
+            self.root.state('zoomed')  # Maximize on macOS
+        
+        self.root.deiconify()  # Show the window
 
         self.remaining_seconds = assets.session_seconds
         self._start_countdown()
@@ -351,20 +356,14 @@ class StretchSessionWindow:
             padx=20,
             pady=10,
             cursor="hand2",
-        )
-        self.kill_btn.pack(side=tk.RIGHT)
-
-    # --- Images -----------------------------------------------------------------
-
-    def _load_single_image(self) -> None:
-        """Load and display the initial image on-demand.
+        )all_images(self) -> None:
+        """Load ALL images before displaying the window.
         
-        Images are loaded from disk only when needed (on navigation).
-        This prevents crashes on macOS from loading too many images at once.
+        Window remains hidden until all images are loaded.
         """
         from datetime import datetime
         
-        print(f"DEBUG: {len(self.assets.image_paths) if self.assets.image_paths else 0} images available")
+        print(f"DEBUG: Loading {len(self.assets.image_paths) if self.assets.image_paths else 0} images before showing window")
         
         if not self.assets.image_paths:
             print("DEBUG: No image paths provided")
@@ -373,63 +372,51 @@ class StretchSessionWindow:
             self.right_arrow.config(state=tk.DISABLED)
             return
 
+        # Get screen dimensions
+        screen_width = self.root.winfo_screenwidth()
+        screen_height = self.root.winfo_screenheight()
+        max_width = int(screen_width * 0.65)
+        max_height = int(screen_height * 0.6)
+
+        # Load all images
+        for i, path in enumerate(self.assets.image_paths):
+            print(f"DEBUG: Loading image {i + 1}/{len(self.assets.image_paths)}: {path.name}")
+            if PIL_AVAILABLE and path.exists():
+                try:
+                    img = Image.open(path)
+                    
+                    img_width, img_height = img.size
+                    
+                    # Only resize if image is larger than max dimensions
+                    if img_width > max_width or img_height > max_height:
+                        scale = min(max_width / img_width, max_height / img_height)
+                        new_width = int(img_width * scale)
+                        new_height = int(img_height * scale)
+                        img = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
+                    
+                    # Convert to Tkinter PhotoImage
+                    tk_img = ImageTk.PhotoImage(img)
+                    self._tk_images.append(tk_img)
+                    
+                except Exception as e:
+                    print(f"DEBUG: Error loading image {path}: {e}")
+
+        print(f"DEBUG: All images loaded: {len(self._tk_images)} total")
+        
+        if not self._tk_images:
+            print("DEBUG: No images were loaded successfully")
+            self._show_no_image_fallback()
+            self.left_arrow.config(state=tk.DISABLED)
+            self.right_arrow.config(state=tk.DISABLED)
+            return
+
         # Select initial image based on day of week
-        day_index = datetime.now().weekday() % len(self.assets.image_paths)
+        day_index = datetime.now().weekday() % len(self._tk_images)
         self.current_image_index = day_index
         print(f"DEBUG: Selected initial image index: {day_index}")
         
-        # Load and display the first image
-        self._update_image_display()
-
-    def _load_image_from_disk(self, index: int) -> Optional[object]:
-        """Load a single image from disk by index.
-        
-        Returns the PhotoImage if successful, None otherwise.
-        """
-        if index < 0 or index >= len(self.assets.image_paths):
-            return None
-            
-        # Check if already cached
-        if index in self._tk_images:
-            print(f"DEBUG: Using cached image {index}")
-            return self._tk_images[index]
-        
-        # Load from disk
-        path = self.assets.image_paths[index]
-        if not PIL_AVAILABLE or not path.exists():
-            print(f"DEBUG: Cannot load image {index}: PIL={PIL_AVAILABLE}, exists={path.exists()}")
-            return None
-        
-        try:
-            img = Image.open(path)
-            print(f"DEBUG: Loaded {path.name}, size={img.size}")
-            
-            # Get screen dimensions
-            screen_width = self.root.winfo_screenwidth()
-            screen_height = self.root.winfo_screenheight()
-            
-            # Calculate maximum size
-            max_width = int(screen_width * 0.65)
-            max_height = int(screen_height * 0.6)
-            
-            # Get original image dimensions
-            img_width, img_height = img.size
-            
-            # Only resize if image is larger than max dimensions
-            if img_width > max_width or img_height > max_height:
-                scale = min(max_width / img_width, max_height / img_height)
-                new_width = int(img_width * scale)
-                new_height = int(img_height * scale)
-                img = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
-                print(f"DEBUG: Resized to {new_width}x{new_height}")
-            
-            # Convert to Tkinter PhotoImage and cache it
-            tk_img = ImageTk.PhotoImage(img)
-            self._tk_images[index] = tk_img
-            return tk_img
-            
-        except Exception as e:
-            print(f"DEBUG: Error loading image {path}: {e}")
+        # Display first image
+        self._update_image_display()print(f"DEBUG: Error loading image {path}: {e}")
             return None
 
     def _load_remaining_images(self) -> None:
@@ -446,14 +433,14 @@ class StretchSessionWindow:
 
     def _next_image(self) -> None:
         """Navigate to next image."""
-        if self.assets.image_paths:
-            self.current_image_index = (self.current_image_index + 1) % len(self.assets.image_paths)
+        if self._tk_images:
+            self.current_image_index = (self.current_image_index + 1) % len(self._tk_images)
             self._update_image_display()
 
     def _prev_image(self) -> None:
         """Navigate to the previous image."""
-        if self.assets.image_paths:
-            self.current_image_index = (self.current_image_index - 1) % len(self.assets.image_paths)
+        if self._tk_images:
+            self.current_image_index = (self.current_image_index - 1) % len(self._tk_images)
             self._update_image_display
         from datetime import datetime
         
