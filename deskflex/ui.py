@@ -356,7 +356,12 @@ class StretchSessionWindow:
             padx=20,
             pady=10,
             cursor="hand2",
-        )all_images(self) -> None:
+        )
+        self.kill_btn.pack(side=tk.RIGHT)
+
+    # --- Images -----------------------------------------------------------------
+
+    def _load_all_images(self) -> None:
         """Load ALL images before displaying the window.
         
         Window remains hidden until all images are loaded.
@@ -416,18 +421,13 @@ class StretchSessionWindow:
         print(f"DEBUG: Selected initial image index: {day_index}")
         
         # Display first image
-        self._update_image_display()print(f"DEBUG: Error loading image {path}: {e}")
-            return None
-
-    def _load_remaining_images(self) -> None:
-        """No longer needed - images are loaded on-demand."""
-        pass
+        self._update_image_display()
 
     def _update_image_display(self) -> None:
         """Update the displayed image based on current index."""
         if self._tk_images:
-            print(f"DEBUG: Displaying image {self.current_image_index} of {len(self._tk_images)}")
-            self.image_label.config(image=self._tk_images[self.current_image_index], text="")
+            print(f"DEBUG: Displaying image {self.current_image_index + 1} of {len(self._tk_images)}")
+            self.image_label.config(image=self._tk_images[self.current_image_index])
         else:
             print("DEBUG: No images to display")
 
