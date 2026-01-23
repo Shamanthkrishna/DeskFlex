@@ -176,15 +176,20 @@ class StretchSessionWindow:
         self.root.title("DeskFlex Stretch Break")
         
         # Platform-specific window management
-        # On macOS, overrideredirect causes crashes with fullscreen
-        # On Windows, it provides cleaner borderless window
-        if platform.system() != "Darwin":  # Not macOS
-            self.root.overrideredirect(True)  # Remove window decorations
-        
-        # Make fullscreen and disable close
-        self.root.attributes("-fullscreen", True)
-        self.root.attributes("-topmost", True)
-        self.root.configure(bg="white")
+        # On macOS, fullscreen with PIL causes autorelease pool corruption
+        # Use zoomed (maximized) state instead
+        if platform.system() == "Darwin":  # macOS
+            # Don't use fullscreen on macOS - causes crashes with PIL
+            self.root.attributes("-topmost", True)
+            self.root.configure(bg="white")
+            # Maximize the window instead
+            self.root.state('zoomed')
+        else:  # Windows/Linux
+            # Use fullscreen with no decorations
+            self.root.overrideredirect(True)
+            self.root.attributes("-fullscreen", True)
+            self.root.attributes("-topmost", True)
+            self.root.configure(bg="white")
         
         # Disable close button
         self.root.protocol("WM_DELETE_WINDOW", lambda: None)
